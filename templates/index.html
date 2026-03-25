@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Object Storage UI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Object Storage UI</p>
+          <h1>Simple file storage without the raw API friction.</h1>
+          <p class="lede">
+            Upload, browse, download and delete files through a clean web interface.
+            The UI talks to the FastAPI backend at <code>{{ api_base_url }}</code>.
+          </p>
+        </div>
+        <div class="hero-card">
+          <div class="stat">
+            <span class="stat-label">Active user</span>
+            <strong>{{ user_id }}</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Stored files</span>
+            <strong>{{ files|length }}</strong>
+          </div>
+        </div>
+      </section>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <section class="messages">
+            {% for category, message in messages %}
+              <div class="message {{ category }}">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <section class="controls">
+        <form class="panel" action="{{ url_for('set_user') }}" method="post">
+          <h2>Switch user</h2>
+          <p>Each user sees only their own files.</p>
+          <label for="user_id">User ID</label>
+          <div class="inline-form">
+            <input id="user_id" name="user_id" type="text" value="{{ user_id }}" placeholder="e.g. alice">
+            <button type="submit">Use this user</button>
+          </div>
+        </form>
+
+        <form class="panel" action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data">
+          <h2>Upload file</h2>
+          <p>Pick a file and send it straight to object storage.</p>
+          <label for="file">Choose file</label>
+          <div class="upload-row">
+            <input id="file" name="file" type="file" required>
+            <button type="submit">Upload</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel library">
+        <div class="library-head">
+          <div>
+            <h2>Your files</h2>
+            <p>Files are separated by user and stored on disk.</p>
+          </div>
+        </div>
+
+        {% if files %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Size</th>
+                  <th>Created</th>
+                  <th>File ID</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for file in files %}
+                  <tr>
+                    <td class="filename">{{ file.filename }}</td>
+                    <td>{{ file.size }} B</td>
+                    <td>{{ file.created_at.replace("T", " ").replace("Z", " UTC") }}</td>
+                    <td><code>{{ file.id }}</code></td>
+                    <td class="actions">
+                      <a class="ghost-button" href="{{ url_for('download', file_id=file.id) }}">Download</a>
+                      <form action="{{ url_for('delete', file_id=file.id) }}" method="post">
+                        <button class="danger" type="submit">Delete</button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <h3>No files yet</h3>
+            <p>Upload the first file for this user and it will appear here immediately.</p>
+          </div>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>
